@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Production & Ventes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #232323;
+    --border: #2e2e2e;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --muted: #888;
+    --success: #4ade80;
+    --danger: #f87171;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .header h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .header h1 span {
+    color: var(--accent);
+  }
+  .badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* WEEK SELECTOR */
+  .week-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .day-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .day-chip.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .day-chip:hover:not(.active) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* SECTION TITLE */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .table-head {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1.2fr 1fr 80px;
+    gap: 0;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .table-head span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 16px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .product-row {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1.2fr 1fr 80px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    animation: slideIn 0.25s ease;
+  }
+  .product-row:last-child { border-bottom: none; }
+  .product-row:hover { background: rgba(255,255,255,0.02); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .product-row input, .product-row select {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 14px 16px;
+    width: 100%;
+    outline: none;
+  }
+  .product-row input:focus {
+    background: rgba(232,255,71,0.04);
+  }
+  .product-row input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  .product-row input[type="number"]::-webkit-outer-spin-button,
+  .product-row input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+  .product-row .col-divider {
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+
+  .daily-avg {
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    font-weight: 500;
+  }
+
+  .btn-del {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    transition: color 0.15s, transform 0.15s;
+    padding: 14px;
+  }
+  .btn-del:hover { color: var(--danger); transform: scale(1.2); }
+
+  /* BUTTONS */
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #d4e83f; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 40px 0;
+    position: relative;
+  }
+  .divider::before {
+    content: 'CALCUL DE PRODUCTION';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg);
+    padding: 0 16px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* PRODUCT SELECTOR */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .prod-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .prod-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .prod-card.selected {
+    border-color: var(--accent);
+  }
+  .prod-card.selected::before { opacity: 0.08; }
+  .prod-card:hover { border-color: var(--accent); }
+  .prod-card-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .prod-card-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    position: relative;
+  }
+  .prod-card.selected .prod-card-meta { color: var(--accent); }
+  .check-icon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #000;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .prod-card.selected .check-icon { opacity: 1; }
+
+  /* CALC PANEL */
+  .calc-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .calc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 180px;
+  }
+  .calc-field label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .calc-field input, .calc-field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .calc-field input:focus, .calc-field select:focus {
+    border-color: var(--accent);
+  }
+  .calc-field select option { background: var(--surface2); }
+
+  /* RESULT CARD */
+  .result-card {
+    background: linear-gradient(135deg, #1a1f0a, #0f1a0a);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 28px;
+    display: none;
+    animation: fadeUp 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 120px;
+    height: 120px;
+    background: var(--accent);
+    border-radius: 50%;
+    opacity: 0.06;
+  }
+  .result-card.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .result-product {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 24px;
+    color: var(--text);
+  }
+
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .stat-box-label {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .stat-box-val {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+  }
+  .stat-box-val.accent { color: var(--accent); }
+  .stat-box-val.orange { color: var(--accent2); }
+
+  .result-big {
+    text-align: center;
+    padding: 20px;
+    background: rgba(232,255,71,0.07);
+    border: 1px dashed rgba(232,255,71,0.3);
+    border-radius: 10px;
+  }
+  .result-big-label {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .result-big-num {
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .result-big-unit {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .result-note {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    line-height: 1.6;
+    padding: 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+
+  .stock-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .stock-input-row label {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+  }
+  .stock-input-row input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 8px;
+    outline: none;
+    width: 80px;
+    text-align: center;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+  .stock-input-row input::-webkit-outer-spin-button,
+  .stock-input-row input::-webkit-inner-spin-button { display: none; }
+  .stock-input-row input:focus { border-color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .table-head, .product-row {
+      grid-template-columns: 1.8fr 1fr 1fr 0.8fr 50px;
+    }
+    .table-head span, .product-row input, .daily-avg, .btn-del {
+      font-size: 11px;
+      padding: 10px 8px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Suivi <span>Ventes</span><br>&amp; Production</h1>
+  <div class="badge">HEBDO</div>
+</div>
+
+<!-- WEEK DAYS -->
+<div class="section-label">Jours de vente sélectionnés</div>
+<div class="week-bar" id="weekBar"></div>
+
+<!-- PRODUCTS TABLE -->
+<div class="section-label">Produits &amp; Ventes</div>
+<div class="table-wrap">
+  <div class="table-head">
+    <span>Produit</span>
+    <span>Ventes / semaine</span>
+    <span>Stock actuel</span>
+    <span>Moy / jour</span>
+    <span></span>
+  </div>
+  <div id="productRows"></div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary" onclick="addRow()">＋ Ajouter un produit</button>
+  <button class="btn btn-secondary" onclick="clearAll()">✕ Tout effacer</button>
+</div>
+
+<hr class="divider">
+
+<!-- PRODUCTION CALCULATOR -->
+<div class="section-label">Sélectionner un produit à calculer</div>
+<div class="calc-grid" id="calcGrid">
+  <div class="empty-state">Ajoutez des produits ci-dessus pour commencer</div>
+</div>
+
+<div class="calc-panel" id="calcPanel" style="display:none">
+  <div class="calc-row">
+    <div class="calc-field">
+      <label>Stock actuel (optionnel)</label>
+      <input type="number" id="currentStock" placeholder="0" min="0">
+    </div>
+    <div class="calc-field">
+      <label>Produire pour (jours)</label>
+      <input type="number" id="targetDays" placeholder="ex: 3" min="1" value="3">
+    </div>
+    <div>
+      <br>
+      <button class="btn btn-primary" style="margin-top:6px" onclick="calculateProduction()">⚡ Calculer</button>
+    </div>
+  </div>
+</div>
+
+<div class="result-card" id="resultCard"></div>
+
+<script>
+  const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  let activeDays = new Set([0,1,2,3,4,5,6]);
+  let products = [
+    { id: 1, name: 'Papier bulle', sales: 200, stock: 0 },
+    { id: 2, name: 'Cartons',      sales: 50,  stock: 0 },
+  ];
+  let idCounter = 3;
+  let selectedProductId = null;
+
+  // ---- WEEK BAR ----
+  function renderWeekBar() {
+    const bar = document.getElementById('weekBar');
+    bar.innerHTML = '';
+    DAYS.forEach((d, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'day-chip' + (activeDays.has(i) ? ' active' : '');
+      chip.textContent = d;
+      chip.onclick = () => {
+        if (activeDays.has(i)) {
+          if (activeDays.size > 1) activeDays.delete(i);
+        } else {
+          activeDays.add(i);
+        }
+        renderWeekBar();
+        renderRows();
+        renderCalcGrid();
+      };
+      bar.appendChild(chip);
+    });
+  }
+
+  // ---- PRODUCT ROWS ----
+  function getDailyAvg(sales) {
+    const days = activeDays.size || 7;
+    return (sales / days).toFixed(1);
+  }
+
+  function renderRows() {
+    const container = document.getElementById('productRows');
+    if (products.length === 0) {
+      container.innerHTML = '<div class="empty-state">Aucun produit — cliquez "+ Ajouter"</div>';
+      return;
+    }
+    container.innerHTML = '';
+    products.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'product-row';
+      row.innerHTML = `
+        <div class="col-divider">
+          <input type="text" value="${p.name}" placeholder="Nom du produit"
+            onchange="updateProduct(${p.id}, 'name', this.value)">
+        </div>
+        <div class="col-divider">
+          <input type="number" value="${p.sales}" placeholder="0" min="0"
+            oninput="updateProduct(${p.id}, 'sales', +this.value)">
+        </div>
+        <div class="col-divider">
+          <input type="number" value="${p.stock}" placeholder="0" min="0"
+            oninput="updateProduct(${p.id}, 'stock', +this.value)">
+        </div>
+        <div class="daily-avg" id="avg-${p.id}">${getDailyAvg(p.sales)}/j</div>
+        <button class="btn-del" onclick="removeRow(${p.id})" title="Supprimer">✕</button>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function updateProduct(id, field, value) {
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    p[field] = value;
+    if (field === 'sales' || field === 'name') {
+      const avgEl = document.getElementById('avg-' + id);
+      if (avgEl) avgEl.textContent = getDailyAvg(p.sales) + '/j';
+      renderCalcGrid();
+    }
+  }
+
+  function addRow() {
+    products.push({ id: idCounter++, name: '', sales: 0, stock: 0 });
+    renderRows();
+    renderCalcGrid();
+  }
+
+  function removeRow(id) {
+    products = products.filter(p => p.id !== id);
+    if (selectedProductId === id) {
+      selectedProductId = null;
+      document.getElementById('calcPanel').style.display = 'none';
+      document.getElementById('resultCard').classList.remove('show');
+    }
+    renderRows();
+    renderCalcGrid();
+  }
+
+  function clearAll() {
+    if (confirm('Effacer tous les produits ?')) {
+      products = [];
+      selectedProductId = null;
+      document.getElementById('calcPanel').style.display = 'none';
+      document.getElementById('resultCard').classList.remove('show');
+      renderRows();
+      renderCalcGrid();
+    }
+  }
+
+  // ---- CALC GRID ----
+  function renderCalcGrid() {
+    const grid = document.getElementById('calcGrid');
+    if (products.length === 0) {
+      grid.innerHTML = '<div class="empty-state">Ajoutez des produits ci-dessus pour commencer</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    products.forEach(p => {
+      const card = document.createElement('div');
+      const isSelected = p.id === selectedProductId;
+      card.className = 'prod-card' + (isSelected ? ' selected' : '');
+      card.innerHTML = `
+        <div class="check-icon">✓</div>
+        <div class="prod-card-name">${p.name || 'Sans nom'}</div>
+        <div class="prod-card-meta">${p.sales} ventes/sem · ${getDailyAvg(p.sales)}/j</div>
+      `;
+      card.onclick = () => selectProduct(p.id);
+      grid.appendChild(card);
+    });
+  }
+
+  function selectProduct(id) {
+    selectedProductId = id;
+    renderCalcGrid();
+    const p = products.find(x => x.id === id);
+    document.getElementById('currentStock').value = p.stock || '';
+    document.getElementById('calcPanel').style.display = 'block';
+    document.getElementById('resultCard').classList.remove('show');
+    document.getElementById('calcPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---- CALCULATION ----
+  function calculateProduction() {
+    const p = products.find(x => x.id === selectedProductId);
+    if (!p) return;
+
+    const targetDays = parseFloat(document.getElementById('targetDays').value) || 3;
+    const currentStock = parseFloat(document.getElementById('currentStock').value) || 0;
+    const dailyAvg = p.sales / (activeDays.size || 7);
+    const needed = dailyAvg * targetDays;
+    const toProduceRaw = Math.max(0, needed - currentStock);
+    const toProduce = Math.ceil(toProduceRaw);
+    const daysOfStockCurrent = currentStock > 0 ? (currentStock / dailyAvg).toFixed(1) : '0';
+
+    const card = document.getElementById('resultCard');
+    card.className = 'result-card show';
+    card.innerHTML = `
+      <div class="result-label">📦 Résultat de production</div>
+      <div class="result-product">${p.name || 'Produit sans nom'}</div>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-box-label">Ventes / semaine</div>
+          <div class="stat-box-val">${p.sales}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Moyenne / jour</div>
+          <div class="stat-box-val accent">${dailyAvg.toFixed(1)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Stock actuel</div>
+          <div class="stat-box-val">${currentStock}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Stock pour (jours)</div>
+          <div class="stat-box-val orange">${targetDays} j</div>
+        </div>
+      </div>
+
+      <div class="result-big">
+        <div class="result-big-label">🏭 Quantité à produire</div>
+        <div class="result-big-num">${toProduce}</div>
+        <div class="result-big-unit">unité${toProduce > 1 ? 's' : ''} à fabriquer</div>
+      </div>
+
+      <div class="result-note">
+        💡 Calcul : ${targetDays} jours × ${dailyAvg.toFixed(1)} unités/jour = ${needed.toFixed(0)} unités nécessaires
+        ${currentStock > 0 ? ` · Stock actuel (${currentStock}) couvre ${daysOfStockCurrent} jours` : ''}
+        ${currentStock > 0 ? ` → ${needed.toFixed(0)} − ${currentStock} = ${toProduce} à produire` : ''}
+      </div>
+    `;
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---- INIT ----
+  renderWeekBar();
+  renderRows();
+  renderCalcGrid();
+</script>
+</body>
+</html>
